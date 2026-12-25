@@ -1,0 +1,8 @@
+
+streamlit
+langgraph
+langchain[mcp]>=1.4.0
+langchain-nvidia-ai-endpoints
+python-dotenv
+fastmcp
+
