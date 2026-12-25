@@ -509,6 +509,49 @@ def get_color_analysis() -> list[dict]:
 
     return run_query(query)
 
+@mcp.tool
+def calculate_discount_scenario(discount_rate: float = 0.10):
+    """
+    Calculate the hypothetical effect of a discount
+    on total recorded spending.
+
+    This calculation assumes the number of records
+    remains unchanged.
+    """
+
+    if not 0 <= discount_rate <= 1:
+        return {"error": "Discount rate must be between 0 and 1."}
+
+    query = """
+        SELECT
+            COUNT(*) AS total_records,
+            SUM(purchase_amount_usd) AS current_total_spending
+        FROM shopping_data
+    """
+
+    result = run_query(query)
+
+    total_records = result[0]["total_records"]
+    current_total = float(result[0]["current_total_spending"])
+
+    discount_amount = current_total * discount_rate
+    new_total = current_total - discount_amount
+
+    current_average = current_total / total_records
+    new_average = new_total / total_records
+
+    return {
+        "discount_rate": discount_rate * 100,
+        "total_records": total_records,
+        "current_total_spending": round(current_total, 2),
+        "discount_amount": round(discount_amount, 2),
+        "new_total_spending": round(new_total, 2),
+        "current_average_spending": round(current_average, 2),
+        "new_average_spending": round(new_average, 2),
+        "assumption": "Record count remains unchanged.",
+        "limitation": "Actual profit impact and customer behaviour cannot be determined from this dataset."
+    }
+
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 8000))
 
