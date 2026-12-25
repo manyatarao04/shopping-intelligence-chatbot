@@ -1,15 +1,22 @@
 
+import os
+from dotenv import load_dotenv
+from fastmcp import Client
 from langchain.agents import create_agent
 from langchain.mcp import MCPAdapter
 
 from llm.nvidia_model import llm
 
+load_dotenv()
 
-# MCP server URL
 MCP_SERVER_URL = "http://127.0.0.1:8000/mcp"
 
+MCP_AUTH_TOKEN = os.getenv("MCP_AUTH_TOKEN")
 
-# Instructions for the Shopping Intelligence Agent
+if not MCP_AUTH_TOKEN:
+    raise RuntimeError("MCP_AUTH_TOKEN is missing!")
+
+
 SYSTEM_PROMPT = """
 You are a Shopping Intelligence Assistant
 for internal company employees.
@@ -148,13 +155,18 @@ async def run_shopping_agent(question: str) -> str:
 
     print("\nConnecting Shopping Agent to MCP...")
 
-    # Connect to the MCP server
-    async with MCPAdapter(MCP_SERVER_URL) as adapter:
+    # Connect using Bearer token authentication
+    mcp_client = Client(
+        MCP_SERVER_URL,
+        auth=MCP_AUTH_TOKEN
+    )
+
+    async with MCPAdapter(mcp_client) as adapter:
 
         # Retrieve all available MCP tools
         tools = await adapter.list_tools()
 
-        # Verify that all 13 tools are available
+        # Verify all 13 tools
         if len(tools) != 13:
             raise RuntimeError(
                 f"Expected 13 MCP tools, but found {len(tools)}"
@@ -162,7 +174,7 @@ async def run_shopping_agent(question: str) -> str:
 
         print(f"Successfully connected to {len(tools)} MCP tools.")
 
-        # Create the Shopping Intelligence Agent
+        # Create Shopping Intelligence Agent
         agent = create_agent(
             model=llm,
             tools=tools,
@@ -171,7 +183,7 @@ async def run_shopping_agent(question: str) -> str:
 
         print("Shopping Intelligence Agent is ready.")
 
-        # Send the employee's question to the agent
+        # Send employee question
         response = await agent.ainvoke(
             {
                 "messages": [
@@ -183,7 +195,7 @@ async def run_shopping_agent(question: str) -> str:
             }
         )
 
-        # Extract the final response
+        # Extract final response
         answer = response["messages"][-1].content
 
         return answer

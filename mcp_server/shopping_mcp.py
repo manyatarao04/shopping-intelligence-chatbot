@@ -4,9 +4,32 @@ import sqlite3
 from pathlib import Path
 from typing import Literal
 
+from dotenv import load_dotenv
 from fastmcp import FastMCP
+from fastmcp.server.auth import StaticTokenVerifier
 
-mcp = FastMCP("Shopping Trends Analytics")
+# Load environment variables from .env
+load_dotenv()
+
+# Read authentication token
+auth_token = os.environ.get("MCP_AUTH_TOKEN")
+
+if not auth_token:
+    raise RuntimeError("MCP_AUTH_TOKEN environment variable is missing!")
+
+# Configure authentication
+auth = StaticTokenVerifier(
+    tokens={
+        auth_token: {
+            "client_id": "shopping-chatbot",
+            "scopes": ["shopping:read"]
+        }
+    },
+    required_scopes=["shopping:read"]
+)
+
+# Create authenticated MCP server
+mcp = FastMCP("Shopping Trends Analytics", auth=auth)
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
