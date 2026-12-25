@@ -1,7 +1,13 @@
+
+import os
 import asyncio
 import streamlit as st
+from dotenv import load_dotenv
 
-from orchestration.graph import chatbot_graph
+
+# ---------------------------------
+# PAGE CONFIGURATION
+# ---------------------------------
 
 st.set_page_config(
     page_title="Shopping Intelligence Chatbot",
@@ -9,6 +15,35 @@ st.set_page_config(
     layout="wide"
 )
 
+
+# ---------------------------------
+# LOAD ENVIRONMENT VARIABLES
+# ---------------------------------
+
+# Load credentials from local .env file
+load_dotenv()
+
+# Load credentials from Streamlit Cloud Secrets
+# If secrets.toml does not exist locally, use an empty dictionary
+# Load local .env file
+load_dotenv()
+
+# Load Streamlit Cloud secrets safely
+for key in ["NVIDIA_API_KEY", "MCP_AUTH_TOKEN"]:
+    try:
+        value = st.secrets[key]
+        os.environ[key] = value
+    except (st.errors.StreamlitSecretNotFoundError, KeyError):
+        pass
+
+
+# Import chatbot graph after loading credentials
+from orchestration.graph import chatbot_graph
+
+
+# ---------------------------------
+# CHATBOT TITLE
+# ---------------------------------
 
 st.title("🛍️ Shopping Intelligence Chatbot")
 
@@ -19,15 +54,26 @@ st.write(
 )
 
 
+# ---------------------------------
+# INITIALIZE CHAT HISTORY
+# ---------------------------------
 
 if "messages" not in st.session_state:
     st.session_state.messages = []
 
 
+# ---------------------------------
+# CLEAR CHAT BUTTON
+# ---------------------------------
+
 if st.sidebar.button("Clear Chat"):
     st.session_state.messages = []
     st.rerun()
 
+
+# ---------------------------------
+# SIDEBAR INFORMATION
+# ---------------------------------
 
 st.sidebar.title("About")
 
@@ -56,12 +102,18 @@ for message in st.session_state.messages:
         st.markdown(message["content"])
 
 
+# ---------------------------------
+# USER INPUT
+# ---------------------------------
 
 user_question = st.chat_input(
     "Ask your shopping business question..."
 )
 
 
+# ---------------------------------
+# PROCESS USER QUESTION
+# ---------------------------------
 
 if user_question:
 
@@ -117,5 +169,3 @@ if user_question:
                 st.error(error_message)
 
                 print("ERROR:", e)
-
-
