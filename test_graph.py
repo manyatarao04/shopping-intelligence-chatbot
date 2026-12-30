@@ -28,3 +28,6 @@ print(result["routing_reason"])
 
 print("\nChatbot Response:")
 print(result["messages"][-1].content)
+
+
+

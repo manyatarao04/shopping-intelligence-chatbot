@@ -10,7 +10,7 @@ from langchain_core.messages import (
 
 from orchestration.state import ChatState
 from llm.nvidia_model import llm
-from agents.shopping_agent import run_shopping_agent
+from agents.shopping_agent import run_shopping_agent_with_visualization
 
 
 # --------------------------------
@@ -141,20 +141,33 @@ SystemMessage(
 # 2. Shopping Intelligence Agent
 # --------------------------------
 
+
 async def shopping_agent_node(state: ChatState):
 
     question = state["user_question"]
 
     print("\nPassing question to Shopping Intelligence Agent...")
 
-    answer = await run_shopping_agent(question)
+    result = await run_shopping_agent_with_visualization(question)
 
-    return {
-        "messages": [
-            AIMessage(content=answer)
-        ]
+    answer = result["answer"]
+
+    visualization_type = result["visualization_type"]
+
+    visualization_data = {
+        "title": result["visualization_title"],
+        "x_key": result["x_key"],
+        "y_key": result["y_key"],
+        "data": result["visualization_data"]
     }
 
+    print("\nVisualization Type:", visualization_type)
+
+    return {
+        "messages": [AIMessage(content=answer)],
+        "visualization_type": visualization_type,
+        "visualization_data": visualization_data
+    }
 
 # --------------------------------
 # 3. General Conversation Node

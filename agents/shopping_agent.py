@@ -1,11 +1,17 @@
 
 import os
+
 from dotenv import load_dotenv
 from fastmcp import Client
 from langchain.agents import create_agent
 from langchain.mcp import MCPAdapter
 
 from llm.nvidia_model import llm
+
+
+# ==========================================
+# 1. LOAD ENVIRONMENT VARIABLES
+# ==========================================
 
 load_dotenv()
 
@@ -16,6 +22,10 @@ MCP_AUTH_TOKEN = os.getenv("MCP_AUTH_TOKEN")
 if not MCP_AUTH_TOKEN:
     raise RuntimeError("MCP_AUTH_TOKEN is missing!")
 
+
+# ==========================================
+# 2. SHOPPING AGENT SYSTEM PROMPT
+# ==========================================
 
 SYSTEM_PROMPT = """
 You are a Shopping Intelligence Assistant
@@ -136,10 +146,27 @@ UNRELATED QUESTIONS:
 41. When calculating averages, use exact totals
     and record counts whenever available.
 
-42. Check all calculations before presenting
-    numerical results.
+42. When answering questions involving numerical
+    comparisons, rankings, distributions or scenarios,
+    include a compact table containing the relevant
+    numerical data whenever available from MCP tools.
+
+43. Include only actual values returned by MCP tools
+    or correctly calculated scenario results.
+
+44. Never invent missing chart values.
+
+45. If the question does not need a chart, provide
+    a normal text answer.
+
+46. Keep the answer understandable even when no
+    visualization is displayed.
 """
 
+
+# ==========================================
+# 3. RUN THE SHOPPING INTELLIGENCE AGENT
+# ==========================================
 
 async def run_shopping_agent(question: str) -> str:
 
@@ -155,12 +182,15 @@ async def run_shopping_agent(question: str) -> str:
         # Retrieve all available MCP tools
         tools = await adapter.list_tools()
 
-        print(f"Successfully connected to {len(tools)} MCP tools.")
+        print(
+            f"Successfully connected to {len(tools)} MCP tools."
+        )
 
-        # Verify that all 14 tools are available
+        # Verify that all 14 MCP tools are available
         if len(tools) != 14:
             raise RuntimeError(
-                f"Expected 14 MCP tools, but connected to {len(tools)} tools."
+                f"Expected 14 MCP tools, but connected to "
+                f"{len(tools)} tools."
             )
 
         # Create Shopping Intelligence Agent
@@ -172,7 +202,7 @@ async def run_shopping_agent(question: str) -> str:
 
         print("Shopping Intelligence Agent is ready.")
 
-        # Send employee question
+        # Send employee question to the agent
         response = await agent.ainvoke(
             {
                 "messages": [
@@ -188,3 +218,124 @@ async def run_shopping_agent(question: str) -> str:
         answer = response["messages"][-1].content
 
         return answer
+
+
+# ==========================================
+# 4. GET ANSWER + VISUALIZATION DATA
+# ==========================================
+
+async def run_shopping_agent_with_visualization(
+    question: str
+) -> dict:
+
+    # --------------------------------------
+    # STEP 1: Get normal written answer
+    # --------------------------------------
+
+    answer = await run_shopping_agent(question)
+
+    # --------------------------------------
+    # STEP 2: Set default visualization
+    # --------------------------------------
+
+    visualization_type = "none"
+    visualization_title = ""
+    x_key = ""
+    y_key = ""
+    visualization_data = []
+
+    question_lower = question.lower()
+
+    # --------------------------------------
+    # STEP 3: Identify top-products question
+    # --------------------------------------
+
+    is_top_products_question = (
+        "top" in question_lower
+        and "product" in question_lower
+    )
+
+    # --------------------------------------
+    # STEP 4: Fetch actual data from MCP
+    # --------------------------------------
+
+    if is_top_products_question:
+
+        print("\nFetching actual product data from MCP...")
+
+        async with Client(
+            MCP_SERVER_URL,
+            auth=MCP_AUTH_TOKEN
+        ) as client:
+
+            result = await client.call_tool(
+                "get_top_products",
+                {
+                    "sort_by": "total_spend",
+                    "limit": 5
+                }
+            )
+
+            raw_data = result.structured_content
+
+            print("\nRaw MCP visualization data:")
+            print(raw_data)
+
+            # Handle MCP response structure
+            if isinstance(raw_data, dict):
+
+                visualization_data = raw_data.get(
+                    "result",
+                    []
+                )
+
+            else:
+
+                visualization_data = raw_data
+
+        # ----------------------------------
+        # STEP 5: Configure bar chart
+        # ----------------------------------
+
+        if visualization_data:
+
+            visualization_type = "bar"
+
+            visualization_title = (
+                "Top 5 Products by Total Recorded Spending"
+            )
+
+            x_key = "item_purchased"
+
+            y_key = "total_purchase_amount"
+
+    # --------------------------------------
+    # STEP 6: Print debugging information
+    # --------------------------------------
+
+    print("\n========== VISUALIZATION RESULT ==========")
+
+    print("Type:", visualization_type)
+
+    print("Title:", visualization_title)
+
+    print("X Key:", x_key)
+
+    print("Y Key:", y_key)
+
+    print("Data:", visualization_data)
+
+    print("==========================================")
+
+    # --------------------------------------
+    # STEP 7: Return complete result
+    # --------------------------------------
+
+    return {
+        "answer": answer,
+        "visualization_type": visualization_type,
+        "visualization_title": visualization_title,
+        "x_key": x_key,
+        "y_key": y_key,
+        "visualization_data": visualization_data
+    }

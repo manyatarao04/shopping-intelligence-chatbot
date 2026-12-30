@@ -1,0 +1,43 @@
+## What a 10 % discount could look like (hypothetical)
+
+| Current situation (from the data) |  |
+|---|---|
+| **Records without a discount** | 2 223 records |
+| **Average spending (no discount)** | **$60.13** per record |
+| **Total recorded spending (no discount)** | **$133 670** |
+| **Records with a discount** | 1 677 records |
+| **Average spending (discount)** | **$59.28** per record |
+| **Total recorded spending (discount)** | **$99 411** |
+| **Combined total records** | 3 900 records |
+| **Combined total recorded spending** | **$233 081** |
+
+### Modelling a 10 % discount across *all* records  
+
+**Assumption:** the discount is applied to every record, and the number of records stays the same (i.e., we are not predicting a change in customer traffic).
+
+**Calculation formula**
+
+```
+New total spending = Current total spending × (1 – discount rate)
+New total spending = $233 081 × (1 – 0.10) = $233 081 × 0.90 = $209 773
+```
+
+**Resulting averages (under the same assumption)**  
+
+| Metric | Current | After 10 % discount (hypothetical) |
+|---|---|---|
+| Average spending per record | $60.13 (overall) | **≈ $53.71** ( = $209 773 ÷ 3 900 ) |
+| Total recorded spending | $233 081 | **$209 773** |
+
+### What this *doesn’t* tell us
+
+| Limitation | Why it matters |
+|---|---|
+| **No cost data** – we cannot compute actual profit impact or margin changes. | Product costs, overhead, and any cost of the discount are missing. |
+| **Customer behaviour** – we do not know whether a 10 % discount would attract more records, fewer records, or the same number. | The model keeps record count fixed; real demand could shift. |
+| **Segmentation** – the calculation applies to *all* records. Some customer groups (e.g., high‑spenders, seasonal shoppers) may react differently. | Targeted discounts could have a different effect. |
+| **Promo‑code usage** – the dataset already shows a subset of records with discounts averaging slightly lower spend. | Extending a discount broadly may not replicate that pattern. |
+
+### How to use this information
+
+1. **Test on a subset** – Run a 10 % discount on a specific segment (e.g., first‑time buyers, a particular region) and compare record count
